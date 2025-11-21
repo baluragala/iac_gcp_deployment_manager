@@ -1,0 +1,57 @@
+# Google Cloud Deployment Manager Configuration
+# This config orchestrates the deployment of a secure web application stack
+
+imports:
+  - path: vpc-template.jinja
+  - path: firewall-template.jinja
+  - path: vm-template.jinja
+
+resources:
+  # 1. Create VPC and Subnet
+  - name: corp-network
+    type: vpc-template.jinja
+    properties:
+      vpcName: corp-app-vpc
+      subnetName: corp-subnet-1
+      region: us-central1
+      cidr: 10.20.0.0/24
+
+  # 2. Create Firewall Rules
+  - name: corp-firewall
+    type: firewall-template.jinja
+    properties:
+      vpcName: corp-app-vpc
+      vpcSelfLink: $(ref.corp-network.vpcSelfLink)
+      sshSourceCidr: 203.0.113.0/24
+
+  # 3. Deploy Compute Instance
+  - name: corp-vm
+    type: vm-template.jinja
+    properties:
+      vmName: app-web-1
+      machineType: e2-medium
+      zone: us-central1-a
+      image: debian-cloud/debian-12
+      subnetSelfLink: $(ref.corp-network.subnetSelfLink)
+    metadata:
+      dependsOn:
+        - corp-network
+        - corp-firewall
+
+# Outputs for easy access to deployed resources
+outputs:
+  - name: vpcName
+    value: $(ref.corp-network.vpcSelfLink)
+  - name: subnetName
+    value: $(ref.corp-network.subnetSelfLink)
+  - name: vmName
+    value: $(ref.corp-vm.vmName)
+  - name: vmInternalIP
+    value: $(ref.corp-vm.vmInternalIP)
+  - name: vmExternalIP
+    value: $(ref.corp-vm.vmExternalIP)
+  - name: sshFirewallRule
+    value: $(ref.corp-firewall.sshFirewallRule)
+  - name: httpFirewallRule
+    value: $(ref.corp-firewall.httpFirewallRule)
+

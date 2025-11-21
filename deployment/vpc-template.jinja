@@ -1,0 +1,31 @@
+{% set VPC_NAME = properties["vpcName"] %}
+{% set SUBNET_NAME = properties["subnetName"] %}
+{% set REGION = properties["region"] %}
+{% set CIDR = properties["cidr"] %}
+
+resources:
+  # Create Custom VPC
+  - name: {{ VPC_NAME }}
+    type: compute.v1.network
+    properties:
+      autoCreateSubnetworks: false
+      description: Custom VPC for corporate application
+      routingConfig:
+        routingMode: REGIONAL
+
+  # Create Regional Subnet
+  - name: {{ SUBNET_NAME }}
+    type: compute.v1.subnetwork
+    properties:
+      network: $(ref.{{ VPC_NAME }}.selfLink)
+      ipCidrRange: {{ CIDR }}
+      region: {{ REGION }}
+      description: Corporate application subnet
+      privateIpGoogleAccess: true
+
+outputs:
+  - name: vpcSelfLink
+    value: $(ref.{{ VPC_NAME }}.selfLink)
+  - name: subnetSelfLink
+    value: $(ref.{{ SUBNET_NAME }}.selfLink)
+

@@ -1,0 +1,44 @@
+{% set VPC_NAME = properties["vpcName"] %}
+{% set SSH_SOURCE_CIDR = properties["sshSourceCidr"] %}
+
+resources:
+  # Allow SSH from specific CIDR only
+  - name: {{ VPC_NAME }}-allow-ssh
+    type: compute.v1.firewall
+    properties:
+      network: {{ properties["vpcSelfLink"] }}
+      priority: 1000
+      direction: INGRESS
+      sourceRanges:
+        - {{ SSH_SOURCE_CIDR }}
+      allowed:
+        - IPProtocol: tcp
+          ports:
+            - "22"
+      description: Allow SSH from authorized CIDR range only
+      logConfig:
+        enable: true
+
+  # Allow HTTP from anywhere
+  - name: {{ VPC_NAME }}-allow-http
+    type: compute.v1.firewall
+    properties:
+      network: {{ properties["vpcSelfLink"] }}
+      priority: 1000
+      direction: INGRESS
+      sourceRanges:
+        - "0.0.0.0/0"
+      allowed:
+        - IPProtocol: tcp
+          ports:
+            - "80"
+      description: Allow HTTP traffic from anywhere
+      logConfig:
+        enable: true
+
+outputs:
+  - name: sshFirewallRule
+    value: $(ref.{{ VPC_NAME }}-allow-ssh.selfLink)
+  - name: httpFirewallRule
+    value: $(ref.{{ VPC_NAME }}-allow-http.selfLink)
+

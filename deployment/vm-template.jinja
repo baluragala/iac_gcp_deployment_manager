@@ -1,0 +1,132 @@
+{% set VM_NAME = properties["vmName"] %}
+{% set MACHINE_TYPE = properties["machineType"] %}
+{% set ZONE = properties["zone"] %}
+{% set IMAGE_SPEC = properties["image"] %}
+{% set SUBNET = properties["subnetSelfLink"] %}
+
+{# Parse image specification: expects format "project/family" or full URL #}
+{% if "/" in IMAGE_SPEC and not IMAGE_SPEC.startswith("projects/") %}
+  {% set IMAGE_PARTS = IMAGE_SPEC.split("/") %}
+  {% set IMAGE = "projects/" ~ IMAGE_PARTS[0] ~ "/global/images/family/" ~ IMAGE_PARTS[1] %}
+{% else %}
+  {% set IMAGE = IMAGE_SPEC %}
+{% endif %}
+
+resources:
+  - name: {{ VM_NAME }}
+    type: compute.v1.instance
+    properties:
+      zone: {{ ZONE }}
+      machineType: zones/{{ ZONE }}/machineTypes/{{ MACHINE_TYPE }}
+      
+      # Boot disk configuration
+      disks:
+        - deviceName: boot
+          type: PERSISTENT
+          boot: true
+          autoDelete: true
+          initializeParams:
+            sourceImage: {{ IMAGE }}
+            diskSizeGb: 10
+            diskType: zones/{{ ZONE }}/diskTypes/pd-standard
+      
+      # Network interface
+      networkInterfaces:
+        - subnetwork: {{ SUBNET }}
+          accessConfigs:
+            - name: External NAT
+              type: ONE_TO_ONE_NAT
+              networkTier: PREMIUM
+      
+      # Service account and access scopes
+      serviceAccounts:
+        - email: default
+          scopes:
+            - https://www.googleapis.com/auth/cloud-platform
+      
+      # Metadata and startup script
+      metadata:
+        items:
+          - key: startup-script
+            value: |
+              #!/bin/bash
+              # Update system packages
+              apt-get update
+              
+              # Install NGINX
+              apt-get install -y nginx
+              
+              # Create custom homepage
+              cat > /var/www/html/index.html <<EOF
+              <!DOCTYPE html>
+              <html>
+              <head>
+                  <title>Deployment Manager Demo</title>
+                  <style>
+                      body {
+                          font-family: Arial, sans-serif;
+                          display: flex;
+                          justify-content: center;
+                          align-items: center;
+                          height: 100vh;
+                          margin: 0;
+                          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                          color: white;
+                      }
+                      .container {
+                          text-align: center;
+                          padding: 40px;
+                          background: rgba(255, 255, 255, 0.1);
+                          border-radius: 10px;
+                          box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+                      }
+                      h1 {
+                          font-size: 48px;
+                          margin-bottom: 20px;
+                      }
+                      p {
+                          font-size: 20px;
+                          margin: 10px 0;
+                      }
+                  </style>
+              </head>
+              <body>
+                  <div class="container">
+                      <h1>🚀 Deployment Manager Demo</h1>
+                      <p>Successfully deployed using Google Cloud Deployment Manager</p>
+                      <p>Instance: {{ VM_NAME }}</p>
+                      <p>Zone: {{ ZONE }}</p>
+                  </div>
+              </body>
+              </html>
+              EOF
+              
+              # Restart NGINX to apply changes
+              systemctl restart nginx
+              systemctl enable nginx
+              
+              # Log completion
+              echo "Startup script completed successfully" > /var/log/startup-script.log
+      
+      # Labels for organization
+      labels:
+        environment: production
+        managed-by: deployment-manager
+        application: corp-app
+      
+      # Enable display (optional, for debugging)
+      tags:
+        items:
+          - http-server
+          - https-server
+
+outputs:
+  - name: vmName
+    value: $(ref.{{ VM_NAME }}.name)
+  - name: vmInternalIP
+    value: $(ref.{{ VM_NAME }}.networkInterfaces[0].networkIP)
+  - name: vmExternalIP
+    value: $(ref.{{ VM_NAME }}.networkInterfaces[0].accessConfigs[0].natIP)
+  - name: vmSelfLink
+    value: $(ref.{{ VM_NAME }}.selfLink)
+
