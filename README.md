@@ -63,6 +63,7 @@ cd deployment
 ```
 
 The script will:
+
 - ✅ Check prerequisites
 - ✅ Enable required APIs
 - ✅ Create the deployment
@@ -121,28 +122,33 @@ gcloud deployment-manager deployments delete dm-demo
 ## 🎨 Key Features
 
 ### ✨ Infrastructure as Code
+
 - Version-controlled infrastructure
 - Repeatable deployments
 - Consistent environments
 
 ### 🔧 Modular Design
+
 - Separate templates for network, security, and compute
 - Reusable components
 - Easy to extend and customize
 
 ### 🔐 Security Built-In
+
 - Restricted SSH access (CIDR-based)
 - Custom VPC with isolated subnets
 - Firewall logging enabled
 - Minimal service account permissions
 
 ### 🚦 Automation
+
 - Startup script installs and configures NGINX
 - Custom homepage with deployment info
 - Automatic dependency management
 - Rollback on errors
 
 ### 📊 Observability
+
 - Detailed outputs (IPs, resource links)
 - Deployment status tracking
 - Resource monitoring
@@ -150,16 +156,19 @@ gcloud deployment-manager deployments delete dm-demo
 ## 📚 Template Details
 
 ### VPC Template (`vpc-template.jinja`)
+
 - Creates custom VPC with manual subnet mode
 - Regional subnet with private Google access
 - Parameterized for reusability
 
 ### Firewall Template (`firewall-template.jinja`)
+
 - SSH rule with source CIDR restriction
 - HTTP rule for public access
 - Logging enabled for compliance
 
 ### VM Template (`vm-template.jinja`)
+
 - Debian 12 base image
 - e2-medium machine type
 - NGINX installation via startup script
@@ -167,6 +176,7 @@ gcloud deployment-manager deployments delete dm-demo
 - Labels for organization
 
 ### Configuration (`config.yaml`)
+
 - Orchestrates all templates
 - Defines resource dependencies
 - Exports useful outputs
@@ -262,11 +272,13 @@ gcloud deployment-manager manifests describe [MANIFEST] --deployment=dm-demo
 ### Can't Access Web Server
 
 1. Check if VM is running:
+
    ```bash
    gcloud compute instances describe app-web-1 --zone=us-central1-a
    ```
 
 2. Check firewall rules:
+
    ```bash
    gcloud compute firewall-rules list --filter="network:corp-app-vpc"
    ```
@@ -297,6 +309,7 @@ gcloud deployment-manager manifests describe [MANIFEST] --deployment=dm-demo
 ## 💡 Use Cases
 
 This project is perfect for:
+
 - **Learning IaC** concepts with Google Cloud
 - **POC/Demo** environments that need quick provisioning
 - **Development** environments with consistent setup
@@ -323,5 +336,4 @@ Feel free to fork, modify, and extend this project for your needs. Suggestions a
 
 **Built with ❤️ using Google Cloud Deployment Manager**
 
-*Last Updated: November 2025*
-
+_Last Updated: November 2025_
